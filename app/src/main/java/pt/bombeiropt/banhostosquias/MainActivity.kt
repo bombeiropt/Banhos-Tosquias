@@ -106,43 +106,45 @@ fun PetApp() {
     MaterialTheme(colorScheme=lightColorScheme(primary=androidx.compose.ui.graphics.Color(0xFF27665A), secondary=androidx.compose.ui.graphics.Color(0xFFD59B55), background=androidx.compose.ui.graphics.Color(0xFFF7F5F0))) {
         Scaffold(
             topBar={ TopAppBar(title={ Column { Text("Banhos & Tosquias",fontWeight=FontWeight.Bold); Text("Gestão de clientes e animais",fontSize=12.sp) } }) },
-            floatingActionButton={ if(page=="Clientes") FloatingActionButton(onClick={selected=null;editing=true}) { Icon(Icons.Default.Add,"Novo registo") } },
-            bottomBar={ NavigationBar {
+            floatingActionButton={ if(page=="Clientes" && !editing && selected==null) FloatingActionButton(onClick={selected=null;editing=true}) { Icon(Icons.Default.Add,"Novo registo") } },
+            bottomBar={ if(!editing && selected==null) NavigationBar {
                 NavigationBarItem(selected=page=="Clientes",onClick={page="Clientes"},icon={Icon(Icons.Default.Pets,null)},label={Text("Clientes")})
                 NavigationBarItem(selected=page=="Marcações",onClick={page="Marcações"},icon={Icon(Icons.Default.CalendarMonth,null)},label={Text("Marcações")})
             } }
         ) { pad ->
-            if(editing) {
-                RecordEditor(initial=selected,nextNumber=(records.maxOfOrNull{it.number}?:0)+1,onCancel={editing=false},onSave={r->
-                    val idx=records.indexOfFirst{it.number==r.number}
-                    if(idx>=0) records[idx]=r else records.add(r)
-                    saveRecords(context,records); editing=false; selected=r
-                },onDelete={r->records.remove(r);saveRecords(context,records);editing=false;selected=null})
-            } else if(selected!=null) {
-                RecordDetails(record=selected!!,onBack={selected=null},onEdit={editing=true})
-            } else if(page=="Clientes") {
-                Column(Modifier.padding(pad).fillMaxSize().padding(16.dp)) {
-                    OutlinedTextField(query,{query=it},Modifier.fillMaxWidth(),placeholder={Text("Pesquisar cliente, telefone ou cão")},leadingIcon={Icon(Icons.Default.Search,null)},singleLine=true)
-                    Spacer(Modifier.height(12.dp))
-                    Text("${filtered.size} fichas",fontWeight=FontWeight.SemiBold)
-                    LazyColumn(verticalArrangement=Arrangement.spacedBy(8.dp)) {
-                        items(filtered,key={it.number}) { r ->
-                            Card(Modifier.fillMaxWidth().clickable { selected=r },shape=RoundedCornerShape(16.dp)) {
-                                Row(Modifier.padding(12.dp),verticalAlignment=Alignment.CenterVertically) {
-                                    Photo(r.photo,Modifier.size(64.dp))
-                                    Spacer(Modifier.width(12.dp))
-                                    Column(Modifier.weight(1f)) {
-                                        Text(r.pet.ifBlank{"Animal sem nome"},fontWeight=FontWeight.Bold,fontSize=18.sp)
-                                        Text("${r.owner} · Cliente Nº ${r.number}")
-                                        Text("${r.breed} · ${r.phone}",fontSize=12.sp,color=MaterialTheme.colorScheme.onSurfaceVariant)
+            Box(Modifier.padding(pad).fillMaxSize()) {
+                if(editing) {
+                    RecordEditor(initial=selected,nextNumber=(records.maxOfOrNull{it.number}?:0)+1,onCancel={editing=false},onSave={r->
+                        val idx=records.indexOfFirst{it.number==r.number}
+                        if(idx>=0) records[idx]=r else records.add(r)
+                        saveRecords(context,records); editing=false; selected=r
+                    },onDelete={r->records.remove(r);saveRecords(context,records);editing=false;selected=null})
+                } else if(selected!=null) {
+                    RecordDetails(record=selected!!,onBack={selected=null},onEdit={editing=true})
+                } else if(page=="Clientes") {
+                    Column(Modifier.fillMaxSize().padding(16.dp)) {
+                        OutlinedTextField(query,{query=it},Modifier.fillMaxWidth(),placeholder={Text("Pesquisar cliente, telefone ou cão")},leadingIcon={Icon(Icons.Default.Search,null)},singleLine=true)
+                        Spacer(Modifier.height(12.dp))
+                        Text("${filtered.size} fichas",fontWeight=FontWeight.SemiBold)
+                        LazyColumn(verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                            items(filtered,key={it.number}) { r ->
+                                Card(Modifier.fillMaxWidth().clickable { selected=r },shape=RoundedCornerShape(16.dp)) {
+                                    Row(Modifier.padding(12.dp),verticalAlignment=Alignment.CenterVertically) {
+                                        Photo(r.photo,Modifier.size(64.dp))
+                                        Spacer(Modifier.width(12.dp))
+                                        Column(Modifier.weight(1f)) {
+                                            Text(r.pet.ifBlank{"Animal sem nome"},fontWeight=FontWeight.Bold,fontSize=18.sp)
+                                            Text("${r.owner} · Cliente Nº ${r.number}")
+                                            Text("${r.breed} · ${r.phone}",fontSize=12.sp,color=MaterialTheme.colorScheme.onSurfaceVariant)
+                                        }
                                     }
                                 }
                             }
                         }
                     }
+                } else {
+                    AppointmentPage(appointments=appointments.toList(),onAdd={a->appointments.add(a);writeAppointments(context,appointments)},onDelete={a->appointments.removeAll{it.id==a.id};writeAppointments(context,appointments)},onBack={page="Clientes"})
                 }
-            } else {
-                AppointmentPage(appointments=appointments.toList(),onAdd={a->appointments.add(a);writeAppointments(context,appointments)},onDelete={a->appointments.removeAll{it.id==a.id};writeAppointments(context,appointments)},onBack={page="Clientes"})
             }
         }
     }
@@ -206,7 +208,7 @@ fun RecordEditor(initial:PetRecord?,nextNumber:Int,onCancel:()->Unit,onSave:(Pet
     var serviceName by remember{mutableStateOf("")}
     var servicePrice by remember{mutableStateOf("")}
     val picker= rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri -> if(uri!=null) photo=uri.toString() }
-    Column(Modifier.fillMaxSize().padding(16.dp)) {
+    Column(Modifier.fillMaxSize().imePadding().padding(16.dp)) {
         Row(verticalAlignment=Alignment.CenterVertically) { Text(if(initial==null)"Novo animal" else "Editar ficha",fontSize=22.sp,fontWeight=FontWeight.Bold); Spacer(Modifier.weight(1f)); TextButton(onClick=onCancel){Text("Cancelar")} }
         LazyColumn(verticalArrangement=Arrangement.spacedBy(9.dp),modifier=Modifier.weight(1f)) {
             item {
