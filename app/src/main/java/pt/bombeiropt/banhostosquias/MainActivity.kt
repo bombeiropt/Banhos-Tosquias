@@ -191,6 +191,7 @@ fun Photo(uri:String, modifier:Modifier=Modifier) {
 
 @Composable
 fun RecordEditor(initial:PetRecord?,nextNumber:Int,onCancel:()->Unit,onSave:(PetRecord)->Unit,onDelete:(PetRecord)->Unit) {
+    val context=LocalContext.current
     var owner by remember(initial){mutableStateOf(initial?.owner?:"")}
     var phone by remember(initial){mutableStateOf(initial?.phone?:"")}
     var address by remember(initial){mutableStateOf(initial?.address?:"")}
