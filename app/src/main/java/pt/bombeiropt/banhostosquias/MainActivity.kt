@@ -43,6 +43,15 @@ import java.util.Date
 import java.util.Locale
 
 data class Service(val date:String, val description:String, val price:String)
+data class Appointment(val id:Long,val date:String,val time:String,val pet:String,val service:String)
+private fun readAppointments(context:Context):MutableList<Appointment>{
+ val raw=context.getSharedPreferences("petgest",0).getString("appointments","[]")?:"[]"
+ return try { val a=JSONArray(raw); MutableList(a.length()){i->val o=a.getJSONObject(i);Appointment(o.optLong("id"),o.optString("date"),o.optString("time"),o.optString("pet"),o.optString("service"))} } catch(e:Exception){mutableListOf()}
+}
+private fun writeAppointments(context:Context,list:List<Appointment>){
+ val a=JSONArray();list.forEach{a.put(JSONObject().put("id",it.id).put("date",it.date).put("time",it.time).put("pet",it.pet).put("service",it.service))}
+ context.getSharedPreferences("petgest",0).edit().putString("appointments",a.toString()).apply()
+}
 data class PetRecord(
     val number:Int, val owner:String, val phone:String, val address:String,
     val pet:String, val breed:String, val sex:String, val chip:String,
@@ -92,6 +101,7 @@ fun PetApp() {
     var editing by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
     var page by remember { mutableStateOf("Clientes") }
+    val appointments=remember { mutableStateListOf<Appointment>().apply { addAll(readAppointments(context)) } }
     val filtered=records.filter { it.owner.contains(query,true) || it.pet.contains(query,true) || it.phone.contains(query,true) || it.number.toString()==query }
     MaterialTheme(colorScheme=lightColorScheme(primary=androidx.compose.ui.graphics.Color(0xFF27665A), secondary=androidx.compose.ui.graphics.Color(0xFFD59B55), background=androidx.compose.ui.graphics.Color(0xFFF7F5F0))) {
         Scaffold(
@@ -132,14 +142,37 @@ fun PetApp() {
                     }
                 }
             } else {
-                Column(Modifier.padding(pad).fillMaxSize().padding(20.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
-                    Text("Marcações",fontSize=24.sp,fontWeight=FontWeight.Bold)
-                    Text("As visitas podem ser registadas no histórico de cada animal. O calendário de marcações será a próxima etapa.")
-                    Button(onClick={page="Clientes"}) { Text("Consultar clientes") }
-                }
+                AppointmentPage(appointments=appointments.toList(),onAdd={a->appointments.add(a);writeAppointments(context,appointments)},onDelete={a->appointments.removeAll{it.id==a.id};writeAppointments(context,appointments)},onBack={page="Clientes"})
             }
         }
     }
+}
+
+@Composable
+fun AppointmentPage(appointments:List<Appointment>,onAdd:(Appointment)->Unit,onDelete:(Appointment)->Unit,onBack:()->Unit){
+ var date by remember{mutableStateOf(SimpleDateFormat("dd/MM/yyyy",Locale.getDefault()).format(Date()))}
+ var time by remember{mutableStateOf("10:00")}
+ var pet by remember{mutableStateOf("")}
+ var service by remember{mutableStateOf("Banho e tosquia")}
+ Column(Modifier.fillMaxSize().padding(16.dp)){
+  Text("Agenda de marcações",fontSize=23.sp,fontWeight=FontWeight.Bold)
+  OutlinedTextField(date,{date=it},Modifier.fillMaxWidth(),label={Text("Data (dd/mm/aaaa)")},singleLine=true)
+  OutlinedTextField(time,{time=it},Modifier.fillMaxWidth(),label={Text("Hora")},singleLine=true)
+  OutlinedTextField(pet,{pet=it},Modifier.fillMaxWidth(),label={Text("Nome do animal / cliente")},singleLine=true)
+  OutlinedTextField(service,{service=it},Modifier.fillMaxWidth(),label={Text("Serviço")},singleLine=true)
+  Button(onClick={onAdd(Appointment(System.currentTimeMillis(),date,time,pet,service));pet=""},Modifier.fillMaxWidth(),enabled=date.isNotBlank()&&time.isNotBlank()&&pet.isNotBlank()){Icon(Icons.Default.Add,null);Text("Guardar marcação")}
+  Spacer(Modifier.height(12.dp));Text("Marcações registadas",fontWeight=FontWeight.Bold,fontSize=18.sp)
+  if(appointments.isEmpty()) Text("Ainda não existem marcações.",Modifier.padding(12.dp))
+  LazyColumn(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(8.dp)){
+   items(appointments.sortedWith(compareBy<Appointment>{it.date}.thenBy{it.time}),key={it.id}){a->
+    Card(Modifier.fillMaxWidth()){Row(Modifier.padding(12.dp),verticalAlignment=Alignment.CenterVertically){
+     Column(Modifier.weight(1f)){Text("${a.date} · ${a.time}",fontWeight=FontWeight.Bold);Text(a.pet);Text(a.service)}
+     IconButton(onClick={onDelete(a)}){Icon(Icons.Default.Delete,"Apagar",tint=MaterialTheme.colorScheme.error)}
+    }}
+   }
+  }
+  TextButton(onClick=onBack,Modifier.align(Alignment.CenterHorizontally)){Text("Voltar aos clientes")}
+ }
 }
 
 @Composable
