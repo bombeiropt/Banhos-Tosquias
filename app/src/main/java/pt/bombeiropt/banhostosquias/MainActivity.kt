@@ -355,30 +355,93 @@ fun Field(label:String,value:String,onChange:(String)->Unit,type:KeyboardType=Ke
 @Composable
 fun RecordDetails(record:PetRecord,onBack:()->Unit,onEdit:()->Unit) {
     val context = LocalContext.current
-    Column(Modifier.fillMaxSize().padding(16.dp)) {
-        Row(verticalAlignment=Alignment.CenterVertically) { TextButton(onClick=onBack){Text("← Voltar")}; Spacer(Modifier.weight(1f)); Button(onClick=onEdit){Icon(Icons.Default.Edit,null);Text("Editar")} }
-        Row(verticalAlignment=Alignment.CenterVertically) {
-            Photo(record.photo,Modifier.size(112.dp))
-            Spacer(Modifier.width(14.dp))
-            Column { Text(record.pet,fontSize=24.sp,fontWeight=FontWeight.Bold); Text("Cliente Nº ${record.number}");Text(record.breed) }
+    LazyColumn(
+        Modifier.fillMaxSize().padding(horizontal=16.dp),
+        verticalArrangement=Arrangement.spacedBy(12.dp),
+        contentPadding=PaddingValues(top=10.dp,bottom=24.dp)
+    ) {
+        item {
+            Row(verticalAlignment=Alignment.CenterVertically) {
+                TextButton(onClick=onBack){Text("← Voltar")}
+                Spacer(Modifier.weight(1f))
+                OutlinedButton(onClick=onEdit,shape=RoundedCornerShape(12.dp)) {
+                    Icon(Icons.Default.Edit,null);Spacer(Modifier.width(6.dp));Text("Editar ficha")
+                }
+            }
         }
-        Spacer(Modifier.height(12.dp))
-        Text("Proprietário: ${record.owner}")
-        Text("Telefone: ${record.phone}")
-        Text("Morada: ${record.address}")
-        Text("Sexo: ${record.sex} · Chip: ${record.chip}")
-        if(record.notes.isNotBlank()) Text("Observações: ${record.notes}")
-        Spacer(Modifier.height(16.dp)); Text("Histórico de serviços",fontSize=20.sp,fontWeight=FontWeight.Bold)
-        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){Text("DATA",fontWeight=FontWeight.Bold);Text("DESIGNAÇÃO",fontWeight=FontWeight.Bold);Text("PREÇO",fontWeight=FontWeight.Bold)}
-        record.services.forEach { s ->
-            HorizontalDivider()
-            Row(Modifier.fillMaxWidth().padding(vertical=8.dp),horizontalArrangement=Arrangement.SpaceBetween) { Text(s.date);Text(s.description,Modifier.weight(1f).padding(horizontal=8.dp));Text("${s.price} €") }
+        item {
+            Card(Modifier.fillMaxWidth(),shape=RoundedCornerShape(22.dp),colors=CardDefaults.cardColors(containerColor=MaterialTheme.colorScheme.primary)) {
+                Row(Modifier.fillMaxWidth().padding(16.dp),verticalAlignment=Alignment.CenterVertically) {
+                    Photo(record.photo,Modifier.size(112.dp))
+                    Spacer(Modifier.width(14.dp))
+                    Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(4.dp)) {
+                        Text(record.pet.ifBlank{"Animal sem nome"},fontSize=23.sp,fontWeight=FontWeight.Bold,color=androidx.compose.ui.graphics.Color.White)
+                        Text("Cliente Nº ${record.number}",fontSize=13.sp,color=androidx.compose.ui.graphics.Color(0xFFD8E9F8))
+                        Text(record.breed.ifBlank{"Raça não indicada"},fontSize=14.sp,color=androidx.compose.ui.graphics.Color.White)
+                    }
+                }
+            }
         }
-        Spacer(Modifier.height(8.dp))
-        Text("Total registado: "+record.services.sumOf{it.price.replace(",",".").toDoubleOrNull()?:0.0}.let{String.format(Locale.getDefault(),"%.2f €",it)},fontWeight=FontWeight.Bold)
-        Spacer(Modifier.height(12.dp))
-        Button(onClick={ printServiceReceipt(context, record) }, modifier=Modifier.fillMaxWidth()) {
-            Text("Imprimir / Guardar PDF")
+        item {
+            Card(Modifier.fillMaxWidth(),shape=RoundedCornerShape(18.dp),colors=CardDefaults.cardColors(containerColor=MaterialTheme.colorScheme.surface)) {
+                Column(Modifier.padding(15.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                    Text("Dados do proprietário",fontWeight=FontWeight.Bold,fontSize=17.sp,color=MaterialTheme.colorScheme.primary)
+                    Text("Nome: ${record.owner}")
+                    Text("Telefone: ${record.phone}")
+                    if(record.address.isNotBlank()) Text("Morada: ${record.address}")
+                    HorizontalDivider()
+                    Text("Dados do animal",fontWeight=FontWeight.Bold,fontSize=16.sp,color=MaterialTheme.colorScheme.primary)
+                    Text("Sexo: ${record.sex.ifBlank{"Não indicado"}}")
+                    Text("Microchip: ${record.chip.ifBlank{"Não indicado"}}")
+                    if(record.notes.isNotBlank()) {
+                        HorizontalDivider()
+                        Text("Observações",fontWeight=FontWeight.Bold)
+                        Text(record.notes)
+                    }
+                }
+            }
+        }
+        item {
+            Row(verticalAlignment=Alignment.CenterVertically) {
+                Text("Histórico de serviços",fontSize=19.sp,fontWeight=FontWeight.Bold)
+                Spacer(Modifier.weight(1f))
+                Text("${record.services.size} registos",fontSize=12.sp,color=MaterialTheme.colorScheme.secondary)
+            }
+        }
+        if(record.services.isEmpty()) {
+            item {
+                Card(Modifier.fillMaxWidth(),shape=RoundedCornerShape(16.dp)) {
+                    Text("Ainda não existem serviços registados.",Modifier.padding(16.dp),color=MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        } else {
+            items(record.services.size) { index ->
+                val s=record.services[index]
+                Card(Modifier.fillMaxWidth(),shape=RoundedCornerShape(14.dp),colors=CardDefaults.cardColors(containerColor=MaterialTheme.colorScheme.surface)) {
+                    Row(Modifier.fillMaxWidth().padding(13.dp),verticalAlignment=Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(3.dp)) {
+                            Text(s.description,fontWeight=FontWeight.SemiBold)
+                            Text(s.date,fontSize=12.sp,color=MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Text("${s.price} €",fontWeight=FontWeight.Bold,color=MaterialTheme.colorScheme.primary)
+                    }
+                }
+            }
+        }
+        item {
+            val total=record.services.sumOf{it.price.replace(",",".").toDoubleOrNull()?:0.0}
+            Card(Modifier.fillMaxWidth(),shape=RoundedCornerShape(16.dp),colors=CardDefaults.cardColors(containerColor=MaterialTheme.colorScheme.secondaryContainer)) {
+                Row(Modifier.fillMaxWidth().padding(15.dp),verticalAlignment=Alignment.CenterVertically) {
+                    Text("Total registado",fontWeight=FontWeight.SemiBold)
+                    Spacer(Modifier.weight(1f))
+                    Text(String.format(Locale.getDefault(),"%.2f €",total),fontSize=19.sp,fontWeight=FontWeight.Bold,color=MaterialTheme.colorScheme.primary)
+                }
+            }
+        }
+        item {
+            Button(onClick={printServiceReceipt(context,record)},modifier=Modifier.fillMaxWidth(),shape=RoundedCornerShape(14.dp)) {
+                Text("Imprimir / Guardar PDF")
+            }
         }
     }
 }
