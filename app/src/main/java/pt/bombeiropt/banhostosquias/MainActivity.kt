@@ -3,6 +3,10 @@ package pt.bombeiropt.banhostosquias
 import android.content.Context
 import android.net.Uri
 import android.os.Bundle
+import android.print.PrintAttributes
+import android.print.PrintManager
+import android.webkit.WebView
+import android.webkit.WebViewClient
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -215,6 +219,7 @@ fun Field(label:String,value:String,onChange:(String)->Unit,type:KeyboardType=Ke
 
 @Composable
 fun RecordDetails(record:PetRecord,onBack:()->Unit,onEdit:()->Unit) {
+    val context = LocalContext.current
     Column(Modifier.fillMaxSize().padding(16.dp)) {
         Row(verticalAlignment=Alignment.CenterVertically) { TextButton(onClick=onBack){Text("← Voltar")}; Spacer(Modifier.weight(1f)); Button(onClick=onEdit){Icon(Icons.Default.Edit,null);Text("Editar")} }
         Row(verticalAlignment=Alignment.CenterVertically) {
@@ -236,5 +241,40 @@ fun RecordDetails(record:PetRecord,onBack:()->Unit,onEdit:()->Unit) {
         }
         Spacer(Modifier.height(8.dp))
         Text("Total registado: "+record.services.sumOf{it.price.replace(",",".").toDoubleOrNull()?:0.0}.let{String.format(Locale.getDefault(),"%.2f €",it)},fontWeight=FontWeight.Bold)
+        Spacer(Modifier.height(12.dp))
+        Button(onClick={ printServiceReceipt(context, record) }, modifier=Modifier.fillMaxWidth()) {
+            Text("Imprimir / Guardar PDF")
+        }
     }
+}
+
+private fun receiptEscape(value: String): String = value
+    .replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+
+private fun printServiceReceipt(context: Context, record: PetRecord) {
+    val total = record.services.sumOf { it.price.replace(",", ".").toDoubleOrNull() ?: 0.0 }
+    val rows = record.services.joinToString("") { s ->
+        "<tr><td>${receiptEscape(s.date)}</td><td>${receiptEscape(s.description)}</td><td>${receiptEscape(s.price)} €</td></tr>"
+    }
+    val html = """
+        <html><head><meta name="viewport" content="width=device-width, initial-scale=1">
+        <style>body{font-family:Arial,sans-serif;padding:24px;color:#222}h2{margin-bottom:4px}
+        p{margin:6px 0}table{width:100%;border-collapse:collapse;margin-top:18px}
+        th,td{border-bottom:1px solid #ccc;padding:9px 5px;text-align:left}th{background:#eee}
+        .total{text-align:right;font-size:18px;font-weight:bold;margin-top:20px}</style></head>
+        <body><h2>Comprovativo de serviço</h2>
+        <p>Cliente: ${receiptEscape(record.owner)}</p><p>Animal: ${receiptEscape(record.pet)}</p>
+        <table><tr><th>Data</th><th>Serviço</th><th>Valor</th></tr>$rows</table>
+        <p class="total">Total: ${String.format(Locale.US, "%.2f", total)} €</p></body></html>
+    """.trimIndent()
+    val webView = WebView(context)
+    webView.webViewClient = object : WebViewClient() {
+        override fun onPageFinished(view: WebView, url: String?) {
+            val manager = context.getSystemService(Context.PRINT_SERVICE) as PrintManager
+            manager.print("Comprovativo-${record.number}",
+                view.createPrintDocumentAdapter("Comprovativo-${record.number}"),
+                PrintAttributes.Builder().build())
+        }
+    }
+    webView.loadDataWithBaseURL(null, html, "text/HTML", "UTF-8", null)
 }
