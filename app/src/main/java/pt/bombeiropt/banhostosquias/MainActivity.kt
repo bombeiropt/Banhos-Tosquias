@@ -221,21 +221,55 @@ fun AppointmentPage(appointments:List<Appointment>,onAdd:(Appointment)->Unit,onD
  var time by remember{mutableStateOf("10:00")}
  var pet by remember{mutableStateOf("")}
  var service by remember{mutableStateOf("Banho e tosquia")}
- Column(Modifier.fillMaxSize().padding(16.dp)){
-  Text("Agenda de marcações",fontSize=23.sp,fontWeight=FontWeight.Bold)
-  OutlinedTextField(date,{date=it},Modifier.fillMaxWidth(),label={Text("Data (dd/mm/aaaa)")},singleLine=true)
-  OutlinedTextField(time,{time=it},Modifier.fillMaxWidth(),label={Text("Hora")},singleLine=true)
-  OutlinedTextField(pet,{pet=it},Modifier.fillMaxWidth(),label={Text("Nome do animal / cliente")},singleLine=true)
-  OutlinedTextField(service,{service=it},Modifier.fillMaxWidth(),label={Text("Serviço")},singleLine=true)
-  Button(onClick={onAdd(Appointment(System.currentTimeMillis(),date,time,pet,service));pet=""},Modifier.fillMaxWidth(),enabled=date.isNotBlank()&&time.isNotBlank()&&pet.isNotBlank()){Icon(Icons.Default.Add,null);Text("Guardar marcação")}
-  Spacer(Modifier.height(12.dp));Text("Marcações registadas",fontWeight=FontWeight.Bold,fontSize=18.sp)
-  if(appointments.isEmpty()) Text("Ainda não existem marcações.",Modifier.padding(12.dp))
-  LazyColumn(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(8.dp)){
-   items(appointments.sortedWith(compareBy<Appointment>{it.date}.thenBy{it.time}),key={it.id}){a->
-    Card(Modifier.fillMaxWidth()){Row(Modifier.padding(12.dp),verticalAlignment=Alignment.CenterVertically){
-     Column(Modifier.weight(1f)){Text("${a.date} · ${a.time}",fontWeight=FontWeight.Bold);Text(a.pet);Text(a.service)}
-     IconButton(onClick={onDelete(a)}){Icon(Icons.Default.Delete,"Apagar",tint=MaterialTheme.colorScheme.error)}
-    }}
+ Column(Modifier.fillMaxSize().padding(horizontal=16.dp, vertical=12.dp)){
+  Card(Modifier.fillMaxWidth(),shape=RoundedCornerShape(20.dp),colors=CardDefaults.cardColors(containerColor=MaterialTheme.colorScheme.primary)){
+   Column(Modifier.padding(16.dp)){
+    Text("ORGANIZAÇÃO",fontSize=11.sp,fontWeight=FontWeight.Bold,color=androidx.compose.ui.graphics.Color(0xFFB9DDF2))
+    Text("Agenda de marcações",fontSize=22.sp,fontWeight=FontWeight.Bold,color=androidx.compose.ui.graphics.Color.White)
+    Text("Planeie os próximos cuidados dos seus clientes.",fontSize=13.sp,color=androidx.compose.ui.graphics.Color.White.copy(alpha=0.88f))
+   }
+  }
+  Spacer(Modifier.height(14.dp))
+  Card(Modifier.fillMaxWidth(),shape=RoundedCornerShape(18.dp),colors=CardDefaults.cardColors(containerColor=MaterialTheme.colorScheme.surface)){
+   Column(Modifier.padding(14.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
+    Text("Nova marcação",fontWeight=FontWeight.Bold,fontSize=17.sp,color=MaterialTheme.colorScheme.primary)
+    OutlinedTextField(date,{date=it},Modifier.fillMaxWidth(),label={Text("Data (dd/mm/aaaa)")},singleLine=true,shape=RoundedCornerShape(13.dp))
+    Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
+     OutlinedTextField(time,{time=it},Modifier.weight(0.34f),label={Text("Hora")},singleLine=true,shape=RoundedCornerShape(13.dp))
+     OutlinedTextField(pet,{pet=it},Modifier.weight(0.66f),label={Text("Animal / cliente")},singleLine=true,shape=RoundedCornerShape(13.dp))
+    }
+    OutlinedTextField(service,{service=it},Modifier.fillMaxWidth(),label={Text("Serviço")},singleLine=true,shape=RoundedCornerShape(13.dp))
+    Button(onClick={onAdd(Appointment(System.currentTimeMillis(),date,time,pet,service));pet=""},Modifier.fillMaxWidth(),enabled=date.isNotBlank()&&time.isNotBlank()&&pet.isNotBlank(),shape=RoundedCornerShape(13.dp)){Icon(Icons.Default.Add,null);Spacer(Modifier.width(8.dp));Text("Guardar marcação")}
+   }
+  }
+  Row(Modifier.fillMaxWidth().padding(vertical=13.dp),verticalAlignment=Alignment.CenterVertically){
+   Text("Próximas marcações",fontWeight=FontWeight.Bold,fontSize=18.sp)
+   Spacer(Modifier.weight(1f))
+   Text("${appointments.size}",color=MaterialTheme.colorScheme.secondary,fontWeight=FontWeight.Bold)
+  }
+  if(appointments.isEmpty()) {
+   Text("Ainda não existem marcações.",Modifier.padding(12.dp),color=MaterialTheme.colorScheme.onSurfaceVariant)
+  } else {
+   LazyColumn(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(9.dp),contentPadding=PaddingValues(bottom=8.dp)){
+    items(appointments.sortedWith(compareBy<Appointment>{it.date}.thenBy{it.time}),key={it.id}){a->
+     Card(Modifier.fillMaxWidth(),shape=RoundedCornerShape(16.dp),colors=CardDefaults.cardColors(containerColor=MaterialTheme.colorScheme.surface)){
+      Row(Modifier.padding(12.dp),verticalAlignment=Alignment.CenterVertically){
+       Surface(shape=RoundedCornerShape(12.dp),color=MaterialTheme.colorScheme.secondaryContainer){
+        Column(Modifier.padding(horizontal=11.dp,vertical=9.dp),horizontalAlignment=Alignment.CenterHorizontally){
+         Icon(Icons.Default.CalendarMonth,null,tint=MaterialTheme.colorScheme.primary)
+         Text(a.time,fontWeight=FontWeight.Bold,fontSize=13.sp,color=MaterialTheme.colorScheme.primary)
+        }
+       }
+       Spacer(Modifier.width(12.dp))
+       Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(2.dp)){
+        Text(a.pet,fontWeight=FontWeight.Bold)
+        Text(a.date,fontSize=12.sp,color=MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(a.service,fontSize=13.sp)
+       }
+       IconButton(onClick={onDelete(a)}){Icon(Icons.Default.Delete,"Apagar",tint=MaterialTheme.colorScheme.error)}
+      }
+     }
+    }
    }
   }
   TextButton(onClick=onBack,Modifier.align(Alignment.CenterHorizontally)){Text("Voltar aos clientes")}
