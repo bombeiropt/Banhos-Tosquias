@@ -5,7 +5,8 @@
     <path android:fillColor="#102D55" android:pathData="M39,23 Q54,16 69,23 L78,49 Q76,79 54,91 Q32,79 30,49 Z"/>
     <path android:fillColor="#F4F8FF" android:pathData="M43,25 Q54,31 65,25 L69,54 Q66,75 54,82 Q42,75 39,54 Z"/>
     <path android:fillColor="#F4F8FF" android:pathData="M29,53 Q38,45 48,55 L54,69 L60,55 Q70,45 79,53 Q76,75 54,84 Q32,75 29,53 Z"/>
-    <path android:fillColor="#18B9E8" android:pathData="M35,48 Q42,42 48,48 Q45,56 39,56 Z M60,48 Q66,42 73,48 L69,56 Q63,56 60,48 Z"/>
+    <path android:fillColor="#18B9E8" android:pathData="M35,48 Q42,42 48,48 Q45,56 39,56 Z"/>
+    <path android:fillColor="#45B86A" android:pathData="M60,48 Q66,42 73,48 L69,56 Q63,56 60,48 Z"/>
     <path android:fillColor="#071A31" android:pathData="M40,49 L45,49 L44,53 L40,53 Z M64,49 L69,49 L68,53 L64,53 Z"/>
     <path android:fillColor="#102D55" android:pathData="M48,65 Q54,61 60,65 Q59,72 54,73 Q49,72 48,65 Z"/>
     <path android:fillColor="#102D55" android:pathData="M54,73 L54,78 Q49,82 45,77 Q50,79 54,73 Q58,79 63,77 Q59,82 54,78 Z"/>
