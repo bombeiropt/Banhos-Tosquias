@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#102d55">
+  <meta name="description" content="Banhos & Tosquias — aplicação Android para gerir clientes, animais, serviços e marcações.">
+  <title>Banhos &amp; Tosquias | Aplicação</title>
+  <style>
+    :root{color-scheme:light;--navy:#102d55;--blue:#18a9d6;--ink:#172b45;--muted:#60738b;--pale:#eef5fc}
+    *{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:linear-gradient(180deg,#eaf3fc 0,#f8fbff 480px,#fff 100%);min-height:100vh}
+    .wrap{width:min(1040px,calc(100% - 36px));margin:auto}.top{padding:24px 0;display:flex;align-items:center;gap:14px}.brandmark{width:58px;height:58px;border-radius:18px;background:var(--navy);display:grid;place-items:center;box-shadow:0 10px 24px #102d5526}.brandmark svg{width:46px;height:46px}.brand{font-weight:800;font-size:19px;color:var(--navy);letter-spacing:-.4px}.brand small{display:block;font-size:11px;font-weight:600;color:#68809b;letter-spacing:1.5px;text-transform:uppercase;margin-top:3px}
+    .hero{display:grid;grid-template-columns:1.2fr .8fr;align-items:center;gap:30px;padding:55px 0 62px}.eyebrow{display:inline-block;background:#dcecf9;color:#1b6793;border-radius:30px;padding:8px 13px;font-size:12px;font-weight:800;letter-spacing:.7px;text-transform:uppercase}h1{font-size:clamp(38px,6vw,62px);line-height:1.04;letter-spacing:-2.5px;color:var(--navy);margin:18px 0}h1 span{color:var(--blue)}.lead{font-size:18px;line-height:1.7;color:var(--muted);max-width:570px}.actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:28px}.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;padding:16px 22px;border-radius:14px;text-decoration:none;font-weight:800;transition:.2s}.primary{background:var(--navy);color:#fff;box-shadow:0 12px 25px #102d5530}.primary:hover{transform:translateY(-2px);background:#194477}.secondary{border:1px solid #d5e1ed;color:var(--navy);background:#fff}.hint{font-size:12px;color:#7a8da2;margin-top:12px}.art{background:linear-gradient(145deg,#173e6b,#0d2546);border-radius:34px;padding:30px;min-height:300px;display:grid;place-items:center;box-shadow:0 24px 55px #102d5526;position:relative;overflow:hidden}.art:before,.art:after{content:"";position:absolute;border:1px solid #ffffff18;border-radius:50%;width:250px;height:250px}.art:after{width:340px;height:340px}.dog{width:min(100%,260px);position:relative;z-index:1;filter:drop-shadow(0 15px 20px #0005)}.artlabel{position:absolute;bottom:20px;color:#dcecff;font-size:12px;letter-spacing:2px;font-weight:700;z-index:2}
+    .features{padding:22px 0 60px}.features h2{color:var(--navy);font-size:27px;letter-spacing:-.7px}.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}.card{background:#fff;border:1px solid #e6edf5;border-radius:20px;padding:22px;box-shadow:0 8px 25px #18395b08}.ico{font-size:25px}.card h3{margin:12px 0 7px;color:var(--navy);font-size:17px}.card p{margin:0;color:var(--muted);font-size:14px;line-height:1.6}
+    .install{background:var(--pale);border:1px solid #dce8f4;border-radius:24px;padding:26px 30px;margin-bottom:50px}.install h2{margin:0 0 12px;color:var(--navy)}.install ol{margin:0;padding-left:22px;color:var(--muted);line-height:1.9}.notice{font-size:12px;color:#74869a;margin-top:14px}footer{border-top:1px solid #e8eef5;padding:22px 0 34px;color:#8191a4;font-size:12px;text-align:center}
+    @media(max-width:720px){.hero{grid-template-columns:1fr;padding:30px 0 45px;gap:25px}.art{min-height:250px}.dog{width:210px}.cards{grid-template-columns:1fr}.top{padding:17px 0}h1{letter-spacing:-1.6px}.lead{font-size:16px}}
+  </style>
+</head>
+<body>
+  <header class="wrap top">
+    <div class="brandmark" aria-hidden="true">
+      <svg viewBox="0 0 108 108" role="img">
+        <path d="M18 12 39 23 54 18 69 23 90 12 87 49c-1 24-15 42-33 47-18-5-32-23-33-47Z" fill="#f4f8ff"/>
+        <path d="m18 12 21 11-8 26-10-10Zm72 0L69 23l8 26 10-10Z" fill="#8ca8c8"/>
+        <path d="M39 23q15-7 30 0l9 26q-2 30-24 42-22-12-24-42Z" fill="#102d55"/>
+        <path d="M43 25q11 6 22 0l4 29q-3 21-15 28-12-7-15-28Z" fill="#f4f8ff"/>
+        <path d="M35 48q7-7 14 0-3 9-9 9Zm24 0q7-7 14 0l-5 9q-6 0-9-9Z" fill="#18b9e8"/>
+        <path d="M35 48q7-7 14 0-3 9-9 9Z" fill="#18b9e8"/><path d="M59 48q7-7 14 0l-5 9q-6 0-9-9Z" fill="#45b86a"/>
+        <path d="M40 49h5v4h-5zm24 0h5v4h-5z" fill="#071a31"/><path d="M48 65q6-4 12 0-1 8-6 8t-6-8Z" fill="#102d55"/>
+      </svg>
+    </div>
+    <div class="brand">Banhos &amp; Tosquias<small>Cuidado, beleza e bem-estar</small></div>
+  </header>
+  <main class="wrap">
+    <section class="hero">
+      <div>
+        <span class="eyebrow">Aplicação para Android</span>
+        <h1>O cuidado dos seus clientes, <span>num só lugar.</span></h1>
+        <p class="lead">Uma forma simples e prática de organizar os clientes, os seus animais, os serviços realizados e as marcações do negócio.</p>
+        <div class="actions">
+          <a class="btn primary" href="https://github.com/bombeiropt/Banhos-Tosquias/releases/latest/download/Banhos-Tosquias.apk">↓ &nbsp; Descarregar APK</a>
+          <a class="btn secondary" href="#funcionalidades">Conhecer a aplicação</a>
+        </div>
+        <p class="hint">Gratuita para descarregar · Android 6.0 ou superior</p>
+      </div>
+      <div class="art" aria-label="Mascote Husky da aplicação">
+        <svg class="dog" viewBox="0 0 108 108" role="img" aria-label="Cabeça de Husky com um olho azul e outro verde">
+          <path d="M18 12 39 23 54 18 69 23 90 12 87 49c-1 24-15 42-33 47-18-5-32-23-33-47Z" fill="#f4f8ff"/>
+          <path d="m18 12 21 11-8 26-10-10Zm72 0L69 23l8 26 10-10Z" fill="#8ca8c8"/>
+          <path d="M39 23q15-7 30 0l9 26q-2 30-24 42-22-12-24-42Z" fill="#102d55"/>
+          <path d="M43 25q11 6 22 0l4 29q-3 21-15 28-12-7-15-28Z" fill="#f4f8ff"/>
+          <path d="M29 53q9-8 19 2l6 14 6-14q10-10 19-2-3 22-25 31-22-9-25-31Z" fill="#fff"/>
+          <path d="M35 48q7-7 14 0-3 9-9 9Z" fill="#18b9e8"/><path d="M59 48q7-7 14 0l-5 9q-6 0-9-9Z" fill="#45b86a"/>
+          <path d="M40 49h5v4h-5zm24 0h5v4h-5z" fill="#071a31"/><path d="M48 65q6-4 12 0-1 8-6 8t-6-8Z" fill="#102d55"/>
+          <path d="M54 73v5q-5 4-9-1 5 2 9-4 5 6 9 4-4 5-9 1Z" fill="#102d55"/>
+        </svg>
+        <div class="artlabel">BANHOS &amp; TOSQUIAS</div>
+      </div>
+    </section>
+    <section class="features" id="funcionalidades">
+      <h2>Tudo organizado, sem complicações</h2>
+      <div class="cards">
+        <article class="card"><div class="ico">🐾</div><h3>Fichas dos animais</h3><p>Fotografia, dados do animal e contacto do proprietário, com pesquisa rápida.</p></article>
+        <article class="card"><div class="ico">✂️</div><h3>Histórico de serviços</h3><p>Registe banhos, tosquias, datas e valores numa ficha individual.</p></article>
+        <article class="card"><div class="ico">📅</div><h3>Agenda de marcações</h3><p>Organize as próximas marcações e consulte os serviços agendados.</p></article>
+      </div>
+    </section>
+    <section class="install">
+      <h2>Como instalar no telemóvel</h2>
+      <ol>
+        <li>Toque em <strong>Descarregar APK</strong>.</li>
+        <li>Quando terminar, abra o ficheiro descarregado.</li>
+        <li>Se o Android pedir autorização, permita a instalação desta aplicação a partir do navegador ou gestor de ficheiros.</li>
+        <li>Toque em <strong>Instalar</strong> e depois em <strong>Abrir</strong>.</li>
+      </ol>
+      <p class="notice">A aplicação guarda os dados no próprio dispositivo. Faça cópias de segurança do telemóvel para evitar perder informação.</p>
+    </section>
+  </main>
+  <footer><div class="wrap">Banhos &amp; Tosquias · Aplicação Android</div></footer>
+</body>
+</html>
