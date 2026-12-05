@@ -11,6 +11,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -31,6 +32,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -103,9 +105,28 @@ fun PetApp() {
     var page by remember { mutableStateOf("Clientes") }
     val appointments=remember { mutableStateListOf<Appointment>().apply { addAll(readAppointments(context)) } }
     val filtered=records.filter { it.owner.contains(query,true) || it.pet.contains(query,true) || it.phone.contains(query,true) || it.number.toString()==query }
-    MaterialTheme(colorScheme=lightColorScheme(primary=androidx.compose.ui.graphics.Color(0xFF27665A), secondary=androidx.compose.ui.graphics.Color(0xFFD59B55), background=androidx.compose.ui.graphics.Color(0xFFF7F5F0))) {
+    MaterialTheme(colorScheme=lightColorScheme(
+        primary=androidx.compose.ui.graphics.Color(0xFF123A67),
+        onPrimary=androidx.compose.ui.graphics.Color.White,
+        secondary=androidx.compose.ui.graphics.Color(0xFF18A9D6),
+        background=androidx.compose.ui.graphics.Color(0xFFF2F6FB),
+        surface=androidx.compose.ui.graphics.Color.White,
+        onSurface=androidx.compose.ui.graphics.Color(0xFF132A45)
+    )) {
         Scaffold(
-            topBar={ TopAppBar(title={ Column { Text("Banhos & Tosquias",fontWeight=FontWeight.Bold); Text("Gestão de clientes e animais",fontSize=12.sp) } }) },
+            topBar={ TopAppBar(
+                title={
+                    Row(verticalAlignment=Alignment.CenterVertically) {
+                        Image(painterResource(R.drawable.ic_husky_foreground), contentDescription="Mascote Husky", modifier=Modifier.size(46.dp))
+                        Spacer(Modifier.width(10.dp))
+                        Column {
+                            Text("Banhos & Tosquias",fontWeight=FontWeight.Bold,color=MaterialTheme.colorScheme.primary)
+                            Text("Cuidado, beleza e bem-estar",fontSize=12.sp,color=MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                },
+                colors=TopAppBarDefaults.topAppBarColors(containerColor=MaterialTheme.colorScheme.surface)
+            ) },
             floatingActionButton={ if(page=="Clientes" && !editing && selected==null) FloatingActionButton(onClick={selected=null;editing=true}) { Icon(Icons.Default.Add,"Novo registo") } },
             bottomBar={ if(!editing && selected==null) NavigationBar {
                 NavigationBarItem(selected=page=="Clientes",onClick={page="Clientes"},icon={Icon(Icons.Default.Pets,null)},label={Text("Clientes")})
