@@ -1,0 +1,242 @@
+package pt.bombeiropt.banhostosquias
+
+import android.content.Context
+import android.net.Uri
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.CameraAlt
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Dog
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Pets
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import org.json.JSONArray
+import org.json.JSONObject
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+data class Service(val date:String, val description:String, val price:String)
+data class PetRecord(
+    val number:Int, val owner:String, val phone:String, val address:String,
+    val pet:String, val breed:String, val sex:String, val chip:String,
+    val photo:String, val notes:String, val services:List<Service>
+)
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContent { PetApp() }
+    }
+}
+
+private fun loadRecords(context: Context): MutableList<PetRecord> {
+    val raw = context.getSharedPreferences("petgest", Context.MODE_PRIVATE).getString("records", "[]") ?: "[]"
+    return try {
+        val arr = JSONArray(raw)
+        MutableList(arr.length()) { i ->
+            val o = arr.getJSONObject(i)
+            val s = o.optJSONArray("services") ?: JSONArray()
+            PetRecord(o.optInt("number"), o.optString("owner"), o.optString("phone"), o.optString("address"),
+                o.optString("pet"), o.optString("breed"), o.optString("sex"), o.optString("chip"),
+                o.optString("photo"), o.optString("notes"), List(s.length()) { j ->
+                    val x=s.getJSONObject(j); Service(x.optString("date"),x.optString("description"),x.optString("price"))
+                })
+        }
+    } catch (_: Exception) { mutableListOf() }
+}
+private fun saveRecords(context: Context, records: List<PetRecord>) {
+    val arr=JSONArray()
+    records.forEach { r ->
+        val o=JSONObject().put("number",r.number).put("owner",r.owner).put("phone",r.phone)
+            .put("address",r.address).put("pet",r.pet).put("breed",r.breed).put("sex",r.sex)
+            .put("chip",r.chip).put("photo",r.photo).put("notes",r.notes)
+        val ss=JSONArray(); r.services.forEach { ss.put(JSONObject().put("date",it.date).put("description",it.description).put("price",it.price)) }
+        o.put("services",ss); arr.put(o)
+    }
+    context.getSharedPreferences("petgest",Context.MODE_PRIVATE).edit().putString("records",arr.toString()).apply()
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun PetApp() {
+    val context= LocalContext.current
+    val records= remember { mutableStateListOf<PetRecord>().apply { addAll(loadRecords(context)) } }
+    var selected by remember { mutableStateOf<PetRecord?>(null) }
+    var editing by remember { mutableStateOf(false) }
+    var query by remember { mutableStateOf("") }
+    var page by remember { mutableStateOf("Clientes") }
+    val filtered=records.filter { it.owner.contains(query,true) || it.pet.contains(query,true) || it.phone.contains(query,true) || it.number.toString()==query }
+    MaterialTheme(colorScheme=lightColorScheme(primary=androidx.compose.ui.graphics.Color(0xFF27665A), secondary=androidx.compose.ui.graphics.Color(0xFFD59B55), background=androidx.compose.ui.graphics.Color(0xFFF7F5F0))) {
+        Scaffold(
+            topBar={ TopAppBar(title={ Column { Text("Banhos & Tosquias",fontWeight=FontWeight.Bold); Text("Gestão de clientes e animais",fontSize=12.sp) } }) },
+            floatingActionButton={ if(page=="Clientes") FloatingActionButton(onClick={selected=null;editing=true}) { Icon(Icons.Default.Add,"Novo registo") } },
+            bottomBar={ NavigationBar {
+                NavigationBarItem(selected=page=="Clientes",onClick={page="Clientes"},icon={Icon(Icons.Default.Pets,null)},label={Text("Clientes")})
+                NavigationBarItem(selected=page=="Marcações",onClick={page="Marcações"},icon={Icon(Icons.Default.CalendarMonth,null)},label={Text("Marcações")})
+            } }
+        ) { pad ->
+            if(editing) {
+                RecordEditor(initial=selected,nextNumber=(records.maxOfOrNull{it.number}?:0)+1,onCancel={editing=false},onSave={r->
+                    val idx=records.indexOfFirst{it.number==r.number}
+                    if(idx>=0) records[idx]=r else records.add(r)
+                    saveRecords(context,records); editing=false; selected=r
+                },onDelete={r->records.remove(r);saveRecords(context,records);editing=false;selected=null})
+            } else if(selected!=null) {
+                RecordDetails(record=selected!!,onBack={selected=null},onEdit={editing=true})
+            } else if(page=="Clientes") {
+                Column(Modifier.padding(pad).fillMaxSize().padding(16.dp)) {
+                    OutlinedTextField(query,{query=it},Modifier.fillMaxWidth(),placeholder={Text("Pesquisar cliente, telefone ou cão")},leadingIcon={Icon(Icons.Default.Search,null)},singleLine=true)
+                    Spacer(Modifier.height(12.dp))
+                    Text("${filtered.size} fichas",fontWeight=FontWeight.SemiBold)
+                    LazyColumn(verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                        items(filtered,key={it.number}) { r ->
+                            Card(Modifier.fillMaxWidth().clickable { selected=r },shape=RoundedCornerShape(16.dp)) {
+                                Row(Modifier.padding(12.dp),verticalAlignment=Alignment.CenterVertically) {
+                                    Photo(r.photo,Modifier.size(64.dp))
+                                    Spacer(Modifier.width(12.dp))
+                                    Column(Modifier.weight(1f)) {
+                                        Text(r.pet.ifBlank{"Animal sem nome"},fontWeight=FontWeight.Bold,fontSize=18.sp)
+                                        Text("${r.owner} · Cliente Nº ${r.number}")
+                                        Text("${r.breed} · ${r.phone}",fontSize=12.sp,color=MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            } else {
+                Column(Modifier.padding(pad).fillMaxSize().padding(20.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
+                    Text("Marcações",fontSize=24.sp,fontWeight=FontWeight.Bold)
+                    Text("As visitas podem ser registadas no histórico de cada animal. O calendário de marcações será a próxima etapa.")
+                    Button(onClick={page="Clientes"}) { Text("Consultar clientes") }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun Photo(uri:String, modifier:Modifier=Modifier) {
+    if(uri.isNotBlank()) {
+        val parsed= remember(uri) { runCatching { Uri.parse(uri) }.getOrNull() }
+        if(parsed!=null) Image(androidx.compose.ui.res.painterResource(android.R.drawable.ic_menu_gallery),contentDescription="Fotografia do cão",modifier.clip(RoundedCornerShape(12.dp)).then(modifier),contentScale=ContentScale.Crop)
+        else PhotoPlaceholder(modifier)
+    } else PhotoPlaceholder(modifier)
+}
+@Composable fun PhotoPlaceholder(modifier:Modifier=Modifier) {
+    Surface(modifier.clip(RoundedCornerShape(12.dp)),color=MaterialTheme.colorScheme.secondaryContainer) {
+        Box(contentAlignment=Alignment.Center) { Icon(Icons.Default.CameraAlt,"Fotografia",Modifier.padding(12.dp)) }
+    }
+}
+
+@Composable
+fun RecordEditor(initial:PetRecord?,nextNumber:Int,onCancel:()->Unit,onSave:(PetRecord)->Unit,onDelete:(PetRecord)->Unit) {
+    var owner by remember(initial){mutableStateOf(initial?.owner?:"")}
+    var phone by remember(initial){mutableStateOf(initial?.phone?:"")}
+    var address by remember(initial){mutableStateOf(initial?.address?:"")}
+    var pet by remember(initial){mutableStateOf(initial?.pet?:"")}
+    var breed by remember(initial){mutableStateOf(initial?.breed?:"")}
+    var sex by remember(initial){mutableStateOf(initial?.sex?:"")}
+    var chip by remember(initial){mutableStateOf(initial?.chip?:"")}
+    var photo by remember(initial){mutableStateOf(initial?.photo?:"")}
+    var notes by remember(initial){mutableStateOf(initial?.notes?:"")}
+    var services by remember(initial){mutableStateOf(initial?.services?: emptyList())}
+    var serviceDate by remember{mutableStateOf(SimpleDateFormat("dd/MM/yyyy",Locale.getDefault()).format(Date()))}
+    var serviceName by remember{mutableStateOf("")}
+    var servicePrice by remember{mutableStateOf("")}
+    val picker= rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri -> if(uri!=null) photo=uri.toString() }
+    Column(Modifier.fillMaxSize().padding(16.dp)) {
+        Row(verticalAlignment=Alignment.CenterVertically) { Text(if(initial==null)"Novo animal" else "Editar ficha",fontSize=22.sp,fontWeight=FontWeight.Bold); Spacer(Modifier.weight(1f)); TextButton(onClick=onCancel){Text("Cancelar")} }
+        LazyColumn(verticalArrangement=Arrangement.spacedBy(9.dp),modifier=Modifier.weight(1f)) {
+            item {
+                Row(verticalAlignment=Alignment.CenterVertically) {
+                    Box(Modifier.size(104.dp).clickable { picker.launch("image/*") }) { Photo(photo,Modifier.fillMaxSize()) }
+                    Spacer(Modifier.width(14.dp))
+                    Column { Text("Fotografia do cão",fontWeight=FontWeight.Bold); Text("Toque para escolher uma fotografia",fontSize=12.sp) }
+                }
+                Spacer(Modifier.height(8.dp))
+                Text("Nº de cliente: ${initial?.number?:nextNumber}",fontWeight=FontWeight.Bold)
+                Field("Nome do proprietário",owner,{owner=it})
+                Field("Telefone / telemóvel",phone,{phone=it},KeyboardType.Phone)
+                Field("Morada",address,{address=it})
+                Field("Nome do animal",pet,{pet=it})
+                Field("Raça",breed,{breed=it})
+                Text("Sexo",fontWeight=FontWeight.SemiBold)
+                Row { listOf("Macho","Fêmea").forEach { v -> Row(Modifier.weight(1f),verticalAlignment=Alignment.CenterVertically){ RadioButton(sex==v,{sex=v});Text(v) } } }
+                Field("Chip",chip,{chip=it},KeyboardType.Number)
+                Field("Observações",notes,{notes=it})
+                Spacer(Modifier.height(8.dp)); Text("Adicionar serviço",fontWeight=FontWeight.Bold,fontSize=18.sp)
+                Field("Data (dd/mm/aaaa)",serviceDate,{serviceDate=it})
+                Field("Designação",serviceName,{serviceName=it})
+                Field("Preço (€)",servicePrice,{servicePrice=it},KeyboardType.Decimal)
+                Button(onClick={
+                    if(serviceName.isNotBlank()) { services=services+Service(serviceDate,serviceName,servicePrice); serviceName="";servicePrice="" }
+                },enabled=serviceName.isNotBlank()) { Icon(Icons.Default.Add,null);Text("Adicionar à lista") }
+                services.forEachIndexed { i,s ->
+                    Row(verticalAlignment=Alignment.CenterVertically) {
+                        Text("${s.date} · ${s.description} · ${s.price} €",Modifier.weight(1f),fontSize=13.sp)
+                        IconButton(onClick={services=services.filterIndexed{index,_->index!=i}}){Icon(Icons.Default.Delete,"Remover")}
+                    }
+                }
+                Spacer(Modifier.height(16.dp))
+                Button(onClick={onSave(PetRecord(initial?.number?:nextNumber,owner,phone,address,pet,breed,sex,chip,photo,notes,services))},Modifier.fillMaxWidth(),enabled=owner.isNotBlank()&&pet.isNotBlank()) { Text("Guardar ficha") }
+                if(initial!=null) TextButton(onClick={onDelete(initial)}) { Text("Eliminar ficha",color=MaterialTheme.colorScheme.error) }
+            }
+        }
+    }
+}
+@Composable
+fun Field(label:String,value:String,onChange:(String)->Unit,type:KeyboardType=KeyboardType.Text) {
+    OutlinedTextField(value,onChange,Modifier.fillMaxWidth(),label={Text(label)},singleLine=label!="Morada"&&label!="Observações",keyboardOptions=KeyboardOptions(keyboardType=type))
+}
+
+@Composable
+fun RecordDetails(record:PetRecord,onBack:()->Unit,onEdit:()->Unit) {
+    Column(Modifier.fillMaxSize().padding(16.dp)) {
+        Row(verticalAlignment=Alignment.CenterVertically) { TextButton(onClick=onBack){Text("← Voltar")}; Spacer(Modifier.weight(1f)); Button(onClick=onEdit){Icon(Icons.Default.Edit,null);Text("Editar")} }
+        Row(verticalAlignment=Alignment.CenterVertically) {
+            Photo(record.photo,Modifier.size(112.dp))
+            Spacer(Modifier.width(14.dp))
+            Column { Text(record.pet,fontSize=24.sp,fontWeight=FontWeight.Bold); Text("Cliente Nº ${record.number}");Text(record.breed) }
+        }
+        Spacer(Modifier.height(12.dp))
+        Text("Proprietário: ${record.owner}")
+        Text("Telefone: ${record.phone}")
+        Text("Morada: ${record.address}")
+        Text("Sexo: ${record.sex} · Chip: ${record.chip}")
+        if(record.notes.isNotBlank()) Text("Observações: ${record.notes}")
+        Spacer(Modifier.height(16.dp)); Text("Histórico de serviços",fontSize=20.sp,fontWeight=FontWeight.Bold)
+        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){Text("DATA",fontWeight=FontWeight.Bold);Text("DESIGNAÇÃO",fontWeight=FontWeight.Bold);Text("PREÇO",fontWeight=FontWeight.Bold)}
+        record.services.forEach { s ->
+            HorizontalDivider()
+            Row(Modifier.fillMaxWidth().padding(vertical=8.dp),horizontalArrangement=Arrangement.SpaceBetween) { Text(s.date);Text(s.description,Modifier.weight(1f).padding(horizontal=8.dp));Text("${s.price} €") }
+        }
+        Spacer(Modifier.height(8.dp))
+        Text("Total registado: "+record.services.sumOf{it.price.replace(",",".").toDoubleOrNull()?:0.0}.let{String.format(Locale.getDefault(),"%.2f €",it)},fontWeight=FontWeight.Bold)
+    }
+}
