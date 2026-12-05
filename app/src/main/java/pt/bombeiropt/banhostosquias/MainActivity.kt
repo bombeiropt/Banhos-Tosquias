@@ -143,20 +143,64 @@ fun PetApp() {
                 } else if(selected!=null) {
                     RecordDetails(record=selected!!,onBack={selected=null},onEdit={editing=true})
                 } else if(page=="Clientes") {
-                    Column(Modifier.fillMaxSize().padding(16.dp)) {
-                        OutlinedTextField(query,{query=it},Modifier.fillMaxWidth(),placeholder={Text("Pesquisar cliente, telefone ou cão")},leadingIcon={Icon(Icons.Default.Search,null)},singleLine=true)
-                        Spacer(Modifier.height(12.dp))
-                        Text("${filtered.size} fichas",fontWeight=FontWeight.SemiBold)
-                        LazyColumn(verticalArrangement=Arrangement.spacedBy(8.dp)) {
-                            items(filtered,key={it.number}) { r ->
-                                Card(Modifier.fillMaxWidth().clickable { selected=r },shape=RoundedCornerShape(16.dp)) {
-                                    Row(Modifier.padding(12.dp),verticalAlignment=Alignment.CenterVertically) {
-                                        Photo(r.photo,Modifier.size(64.dp))
-                                        Spacer(Modifier.width(12.dp))
-                                        Column(Modifier.weight(1f)) {
-                                            Text(r.pet.ifBlank{"Animal sem nome"},fontWeight=FontWeight.Bold,fontSize=18.sp)
-                                            Text("${r.owner} · Cliente Nº ${r.number}")
-                                            Text("${r.breed} · ${r.phone}",fontSize=12.sp,color=MaterialTheme.colorScheme.onSurfaceVariant)
+                    Column(Modifier.fillMaxSize().padding(horizontal=16.dp, vertical=12.dp)) {
+                        Card(
+                            modifier=Modifier.fillMaxWidth(),
+                            shape=RoundedCornerShape(22.dp),
+                            colors=CardDefaults.cardColors(containerColor=MaterialTheme.colorScheme.primary)
+                        ) {
+                            Row(Modifier.fillMaxWidth().padding(16.dp),verticalAlignment=Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f)) {
+                                    Text("Bem-vindo(a)",color=androidx.compose.ui.graphics.Color.White,fontSize=13.sp)
+                                    Text("Gestão de clientes",color=androidx.compose.ui.graphics.Color.White,fontSize=21.sp,fontWeight=FontWeight.Bold)
+                                    Text("${records.size} fichas registadas",color=androidx.compose.ui.graphics.Color(0xFFD8E9F8),fontSize=13.sp)
+                                }
+                                Image(painterResource(R.drawable.ic_husky_foreground),contentDescription="Husky",modifier=Modifier.size(72.dp))
+                            }
+                        }
+                        Spacer(Modifier.height(14.dp))
+                        OutlinedTextField(
+                            query,{query=it},Modifier.fillMaxWidth(),
+                            placeholder={Text("Pesquisar cliente, telefone ou cão")},
+                            leadingIcon={Icon(Icons.Default.Search,null)},
+                            singleLine=true,
+                            shape=RoundedCornerShape(16.dp)
+                        )
+                        Row(Modifier.fillMaxWidth().padding(vertical=12.dp),verticalAlignment=Alignment.CenterVertically) {
+                            Text("Os seus clientes",fontWeight=FontWeight.Bold,fontSize=18.sp)
+                            Spacer(Modifier.weight(1f))
+                            Surface(shape=RoundedCornerShape(20.dp),color=MaterialTheme.colorScheme.secondaryContainer) {
+                                Text("${filtered.size} fichas",Modifier.padding(horizontal=12.dp,vertical=6.dp),fontSize=12.sp,fontWeight=FontWeight.SemiBold,color=MaterialTheme.colorScheme.primary)
+                            }
+                        }
+                        if(filtered.isEmpty()) {
+                            Card(Modifier.fillMaxWidth(),shape=RoundedCornerShape(18.dp),colors=CardDefaults.cardColors(containerColor=MaterialTheme.colorScheme.surface)) {
+                                Column(Modifier.fillMaxWidth().padding(24.dp),horizontalAlignment=Alignment.CenterHorizontally) {
+                                    Icon(Icons.Default.Pets,null,Modifier.size(38.dp),tint=MaterialTheme.colorScheme.secondary)
+                                    Spacer(Modifier.height(8.dp))
+                                    Text(if(query.isBlank()) "Ainda não existem clientes" else "Não foram encontrados resultados",fontWeight=FontWeight.SemiBold)
+                                    Text(if(query.isBlank()) "Toque no botão + para criar a primeira ficha." else "Experimente pesquisar por outro nome ou telefone.",fontSize=13.sp,color=MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                            }
+                        } else {
+                            LazyColumn(verticalArrangement=Arrangement.spacedBy(10.dp),contentPadding=PaddingValues(bottom=16.dp)) {
+                                items(filtered,key={it.number}) { r ->
+                                    Card(
+                                        Modifier.fillMaxWidth().clickable { selected=r },
+                                        shape=RoundedCornerShape(18.dp),
+                                        elevation=CardDefaults.cardElevation(defaultElevation=2.dp),
+                                        colors=CardDefaults.cardColors(containerColor=MaterialTheme.colorScheme.surface)
+                                    ) {
+                                        Row(Modifier.padding(12.dp),verticalAlignment=Alignment.CenterVertically) {
+                                            Photo(r.photo,Modifier.size(76.dp))
+                                            Spacer(Modifier.width(13.dp))
+                                            Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(3.dp)) {
+                                                Text(r.pet.ifBlank{"Animal sem nome"},fontWeight=FontWeight.Bold,fontSize=17.sp,color=MaterialTheme.colorScheme.primary)
+                                                Text(r.owner,fontSize=14.sp,fontWeight=FontWeight.Medium)
+                                                Text("${r.breed.ifBlank{"Raça não indicada"}} · ${r.phone}",fontSize=12.sp,color=MaterialTheme.colorScheme.onSurfaceVariant)
+                                                Text("Cliente Nº ${r.number}",fontSize=11.sp,color=MaterialTheme.colorScheme.secondary,fontWeight=FontWeight.SemiBold)
+                                            }
+                                            Icon(Icons.Default.Pets,null,tint=MaterialTheme.colorScheme.secondary.copy(alpha=0.65f))
                                         }
                                     }
                                 }
