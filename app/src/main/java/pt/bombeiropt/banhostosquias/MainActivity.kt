@@ -318,14 +318,14 @@ private fun HomeDashboard(recordCount:Int,appointmentCount:Int,onNavigate:(Strin
                     Modifier.fillMaxWidth().height(252.dp)
                         .background(Brush.linearGradient(listOf(Color(0xFF071D38),Color(0xFF087EB8),Color(0xFF123A67))))
                 ) {
-                    Column(Modifier.align(Alignment.TopStart).padding(start=18.dp,top=18.dp).width(190.dp)) {
+                    Column(Modifier.align(Alignment.TopStart).padding(start=18.dp,top=18.dp).fillMaxWidth(0.44f)) {
                         Text("CUIDADO PROFISSIONAL",color=Color(0xFFBCEBFF),fontSize=10.sp,fontWeight=FontWeight.Bold)
                         Spacer(Modifier.height(7.dp))
-                        Text("O melhor cuidado para cada patudo",color=Color.White,fontSize=19.sp,fontWeight=FontWeight.Bold)
+                        Text("O melhor cuidado para cada patudo",color=Color.White,fontSize=17.sp,fontWeight=FontWeight.Bold)
                         Spacer(Modifier.height(6.dp))
                         Text("Banhos, tosquias e bem-estar num só lugar.",color=Color(0xFFE2F2FF),fontSize=12.sp)
                     }
-                    AsyncImage(model="https://images.pexels.com/photos/31452622/pexels-photo-31452622/free-photo-of-portrait-of-a-smiling-siberian-husky-dog.jpeg?auto=compress&dpr=1&h=900&w=700", contentDescription="Mascote fotográfica Husky", modifier=Modifier.align(Alignment.CenterEnd).padding(end=12.dp,top=5.dp).size(width=176.dp,height=190.dp).clip(RoundedCornerShape(24.dp)), contentScale=androidx.compose.ui.layout.ContentScale.Crop, placeholder=painterResource(R.drawable.ic_husky_foreground), error=painterResource(R.drawable.ic_husky_foreground))
+                    AsyncImage(model="https://images.pexels.com/photos/31452622/pexels-photo-31452622/free-photo-of-portrait-of-a-smiling-siberian-husky-dog.jpeg?auto=compress&dpr=1&h=900&w=700", contentDescription="Mascote fotográfica Husky", modifier=Modifier.align(Alignment.CenterEnd).padding(end=12.dp,top=5.dp).size(width=120.dp,height=172.dp).clip(RoundedCornerShape(24.dp)), contentScale=androidx.compose.ui.layout.ContentScale.Crop, placeholder=painterResource(R.drawable.ic_husky_foreground), error=painterResource(R.drawable.ic_husky_foreground))
                     Surface(
                         Modifier.align(Alignment.BottomCenter).fillMaxWidth(0.91f).padding(bottom=13.dp),
                         shape=RoundedCornerShape(16.dp),color=Color(0xFFE7C18A),
