@@ -192,7 +192,7 @@ fun PetApp() {
             topBar={ TopAppBar(
                 title={
                     Row(verticalAlignment=Alignment.CenterVertically) {
-                        Image(painterResource(R.drawable.ic_husky_foreground), contentDescription="Mascote Husky", modifier=Modifier.size(46.dp))
+                        AsyncImage(model="https://images.pexels.com/photos/31452622/pexels-photo-31452622/free-photo-of-portrait-of-a-smiling-siberian-husky-dog.jpeg?auto=compress&dpr=1&h=900&w=700", contentDescription="Fotografia realista de um Husky", modifier=Modifier.size(50.dp).clip(CircleShape), contentScale=androidx.compose.ui.layout.ContentScale.Crop, placeholder=painterResource(R.drawable.ic_husky_foreground), error=painterResource(R.drawable.ic_husky_foreground))
                         Spacer(Modifier.width(10.dp))
                         Column {
                             Text("Banhos & Tosquias",fontWeight=FontWeight.Bold,color=Color.White)
@@ -315,17 +315,17 @@ private fun HomeDashboard(recordCount:Int,appointmentCount:Int,onNavigate:(Strin
                 colors=CardDefaults.cardColors(containerColor=Color(0xFF123A67))
             ) {
                 Box(
-                    Modifier.fillMaxWidth().height(220.dp)
-                        .background(Brush.linearGradient(listOf(Color(0xFF0C2C52),Color(0xFF087EB8),Color(0xFF123A67))))
+                    Modifier.fillMaxWidth().height(252.dp)
+                        .background(Brush.linearGradient(listOf(Color(0xFF071D38),Color(0xFF087EB8),Color(0xFF123A67))))
                 ) {
-                    Column(Modifier.align(Alignment.TopStart).padding(start=18.dp,top=18.dp).width(205.dp)) {
+                    Column(Modifier.align(Alignment.TopStart).padding(start=18.dp,top=18.dp).width(190.dp)) {
                         Text("CUIDADO PROFISSIONAL",color=Color(0xFFBCEBFF),fontSize=10.sp,fontWeight=FontWeight.Bold)
                         Spacer(Modifier.height(7.dp))
                         Text("O melhor cuidado para cada patudo",color=Color.White,fontSize=19.sp,fontWeight=FontWeight.Bold)
                         Spacer(Modifier.height(6.dp))
                         Text("Banhos, tosquias e bem-estar num só lugar.",color=Color(0xFFE2F2FF),fontSize=12.sp)
                     }
-                    Image(painterResource(R.drawable.ic_husky_foreground),"Mascote Husky",Modifier.align(Alignment.CenterEnd).padding(end=16.dp,top=4.dp).size(142.dp))
+                    AsyncImage(model="https://images.pexels.com/photos/31452622/pexels-photo-31452622/free-photo-of-portrait-of-a-smiling-siberian-husky-dog.jpeg?auto=compress&dpr=1&h=900&w=700", contentDescription="Mascote fotográfica Husky", modifier=Modifier.align(Alignment.CenterEnd).padding(end=12.dp,top=5.dp).size(width=176.dp,height=190.dp).clip(RoundedCornerShape(24.dp)), contentScale=androidx.compose.ui.layout.ContentScale.Crop, placeholder=painterResource(R.drawable.ic_husky_foreground), error=painterResource(R.drawable.ic_husky_foreground))
                     Surface(
                         Modifier.align(Alignment.BottomCenter).fillMaxWidth(0.91f).padding(bottom=13.dp),
                         shape=RoundedCornerShape(16.dp),color=Color(0xFFE7C18A),
