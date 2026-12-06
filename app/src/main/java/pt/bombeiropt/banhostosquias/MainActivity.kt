@@ -11,21 +11,18 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.filled.CameraAlt
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Pets
-import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -35,6 +32,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
@@ -102,7 +103,7 @@ fun PetApp() {
     var selected by remember { mutableStateOf<PetRecord?>(null) }
     var editing by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
-    var page by remember { mutableStateOf("Clientes") }
+    var page by remember { mutableStateOf("Início") }
     val appointments=remember { mutableStateListOf<Appointment>().apply { addAll(readAppointments(context)) } }
     val filtered=records.filter { it.owner.contains(query,true) || it.pet.contains(query,true) || it.phone.contains(query,true) || it.number.toString()==query }
     MaterialTheme(colorScheme=lightColorScheme(
@@ -128,9 +129,10 @@ fun PetApp() {
                 colors=TopAppBarDefaults.topAppBarColors(containerColor=MaterialTheme.colorScheme.surface)
             ) },
             floatingActionButton={ if(page=="Clientes" && !editing && selected==null) FloatingActionButton(onClick={selected=null;editing=true}) { Icon(Icons.Default.Add,"Novo registo") } },
-            bottomBar={ if(!editing && selected==null) NavigationBar {
-                NavigationBarItem(selected=page=="Clientes",onClick={page="Clientes"},icon={Icon(Icons.Default.Pets,null)},label={Text("Clientes")})
-                NavigationBarItem(selected=page=="Marcações",onClick={page="Marcações"},icon={Icon(Icons.Default.CalendarMonth,null)},label={Text("Marcações")})
+            bottomBar={ if(!editing && selected==null) NavigationBar(containerColor=Color(0xFF0D2C51),contentColor=Color.White) {
+                NavigationBarItem(selected=page=="Início",onClick={page="Início"},icon={Icon(Icons.Default.Home,null)},label={Text("Início")},colors=NavigationBarItemDefaults.colors(selectedIconColor=Color.White,selectedTextColor=Color.White,indicatorColor=Color(0xFF17639A),unselectedIconColor=Color(0xFFB9D1E6),unselectedTextColor=Color(0xFFB9D1E6)))
+                NavigationBarItem(selected=page=="Clientes"||page=="Animais"||page=="Serviços"||page=="Comprovativos",onClick={page="Clientes"},icon={Icon(Icons.Default.Pets,null)},label={Text("Clientes")},colors=NavigationBarItemDefaults.colors(selectedIconColor=Color.White,selectedTextColor=Color.White,indicatorColor=Color(0xFF17639A),unselectedIconColor=Color(0xFFB9D1E6),unselectedTextColor=Color(0xFFB9D1E6)))
+                NavigationBarItem(selected=page=="Marcações",onClick={page="Marcações"},icon={Icon(Icons.Default.CalendarMonth,null)},label={Text("Agenda")},colors=NavigationBarItemDefaults.colors(selectedIconColor=Color.White,selectedTextColor=Color.White,indicatorColor=Color(0xFF17639A),unselectedIconColor=Color(0xFFB9D1E6),unselectedTextColor=Color(0xFFB9D1E6)))
             } }
         ) { pad ->
             Box(Modifier.padding(pad).fillMaxSize()) {
@@ -142,7 +144,9 @@ fun PetApp() {
                     },onDelete={r->records.remove(r);saveRecords(context,records);editing=false;selected=null})
                 } else if(selected!=null) {
                     RecordDetails(record=selected!!,onBack={selected=null},onEdit={editing=true})
-                } else if(page=="Clientes") {
+                } else if(page=="Início") {
+                    HomeDashboard(records.size,appointments.size,onNavigate={destination->page=destination})
+                } else if(page=="Clientes" || page=="Animais" || page=="Serviços" || page=="Comprovativos") {
                     Column(Modifier.fillMaxSize().padding(horizontal=16.dp, vertical=12.dp)) {
                         Card(
                             modifier=Modifier.fillMaxWidth(),
@@ -207,11 +211,170 @@ fun PetApp() {
                             }
                         }
                     }
+                } else if(page=="Relatórios") {
+                    ReportsPage(records,appointments)
+                } else if(page=="Sobre" || page=="Cópia de Segurança") {
+                    InfoPage(page,onBack={page="Início"})
                 } else {
-                    AppointmentPage(appointments=appointments.toList(),onAdd={a->appointments.add(a);writeAppointments(context,appointments)},onDelete={a->appointments.removeAll{it.id==a.id};writeAppointments(context,appointments)},onBack={page="Clientes"})
+                    AppointmentPage(appointments=appointments.toList(),onAdd={a->appointments.add(a);writeAppointments(context,appointments)},onDelete={a->appointments.removeAll{it.id==a.id};writeAppointments(context,appointments)},onBack={page="Início"})
                 }
             }
         }
+    }
+}
+
+
+@Composable
+private fun HomeDashboard(recordCount:Int,appointmentCount:Int,onNavigate:(String)->Unit) {
+    LazyColumn(
+        Modifier.fillMaxSize().padding(horizontal=14.dp),
+        verticalArrangement=Arrangement.spacedBy(13.dp),
+        contentPadding=PaddingValues(top=12.dp,bottom=18.dp)
+    ) {
+        item {
+            Card(
+                Modifier.fillMaxWidth(),shape=RoundedCornerShape(28.dp),
+                elevation=CardDefaults.cardElevation(defaultElevation=5.dp),
+                colors=CardDefaults.cardColors(containerColor=Color(0xFF123A67))
+            ) {
+                Box(
+                    Modifier.fillMaxWidth().height(220.dp)
+                        .background(Brush.linearGradient(listOf(Color(0xFF0C2C52),Color(0xFF087EB8),Color(0xFF123A67))))
+                ) {
+                    Column(Modifier.align(Alignment.TopStart).padding(start=18.dp,top=18.dp).width(205.dp)) {
+                        Text("CUIDADO PROFISSIONAL",color=Color(0xFFBCEBFF),fontSize=10.sp,fontWeight=FontWeight.Bold)
+                        Spacer(Modifier.height(7.dp))
+                        Text("O melhor cuidado para cada patudo",color=Color.White,fontSize=19.sp,fontWeight=FontWeight.Bold)
+                        Spacer(Modifier.height(6.dp))
+                        Text("Banhos, tosquias e bem-estar num só lugar.",color=Color(0xFFE2F2FF),fontSize=12.sp)
+                    }
+                    Image(painterResource(R.drawable.ic_husky_foreground),"Mascote Husky",Modifier.align(Alignment.CenterEnd).padding(end=16.dp,top=4.dp).size(142.dp))
+                    Surface(
+                        Modifier.align(Alignment.BottomCenter).fillMaxWidth(0.91f).padding(bottom=13.dp),
+                        shape=RoundedCornerShape(16.dp),color=Color(0xFFE7C18A),
+                        border=BorderStroke(2.dp,Color(0xFF9A6B3C)),shadowElevation=5.dp
+                    ) {
+                        Column(Modifier.padding(horizontal=10.dp,vertical=5.dp),horizontalAlignment=Alignment.CenterHorizontally) {
+                            Text("Banhos & Tosquias",color=Color(0xFF102D55),fontFamily=FontFamily.Cursive,fontSize=25.sp,fontWeight=FontWeight.Bold)
+                            Text("Cuidado, Beleza e Bem-Estar",color=Color(0xFF49331F),fontFamily=FontFamily.Cursive,fontSize=12.sp)
+                        }
+                    }
+                }
+            }
+        }
+        item {
+            Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Bem-vindo(a)!",fontWeight=FontWeight.Bold,fontSize=19.sp,color=Color(0xFF123A67))
+                    Text("O que pretende fazer?",fontSize=12.sp,color=Color(0xFF64778B))
+                }
+                Surface(shape=RoundedCornerShape(14.dp),color=Color(0xFFE0F2FC)) {
+                    Column(Modifier.padding(horizontal=10.dp,vertical=6.dp),horizontalAlignment=Alignment.CenterHorizontally) {
+                        Text("$recordCount",fontWeight=FontWeight.Bold,color=Color(0xFF123A67),fontSize=17.sp)
+                        Text("fichas",fontSize=10.sp,color=Color(0xFF45647E))
+                    }
+                }
+            }
+        }
+        item { Row(horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+            DashboardTile(Modifier.weight(1f),"Clientes","Proprietários",Icons.Default.People,Color(0xFF1678B8)){onNavigate("Clientes")}
+            DashboardTile(Modifier.weight(1f),"Animais","Fichas dos cães",Icons.Default.Pets,Color(0xFF18A9D6)){onNavigate("Animais")}
+        } }
+        item { Row(horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+            DashboardTile(Modifier.weight(1f),"Marcações","$appointmentCount na agenda",Icons.Default.CalendarMonth,Color(0xFF1678B8)){onNavigate("Marcações")}
+            DashboardTile(Modifier.weight(1f),"Serviços","Histórico e valores",Icons.Default.ContentCut,Color(0xFF18A9D6)){onNavigate("Serviços")}
+        } }
+        item { Row(horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+            DashboardTile(Modifier.weight(1f),"Comprovativos","Consultar e imprimir",Icons.Default.ReceiptLong,Color(0xFF1678B8)){onNavigate("Comprovativos")}
+            DashboardTile(Modifier.weight(1f),"Cópia de Segurança","Proteção dos dados",Icons.Default.CloudUpload,Color(0xFF18A9D6)){onNavigate("Cópia de Segurança")}
+        } }
+        item { Row(horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+            DashboardTile(Modifier.weight(1f),"Relatórios","Resumo da atividade",Icons.Default.BarChart,Color(0xFF1678B8)){onNavigate("Relatórios")}
+            DashboardTile(Modifier.weight(1f),"Sobre","Informação da APP",Icons.Default.Info,Color(0xFF18A9D6)){onNavigate("Sobre")}
+        } }
+    }
+}
+
+@Composable
+private fun DashboardTile(modifier:Modifier,title:String,subtitle:String,icon:ImageVector,accent:Color,onClick:()->Unit) {
+    Card(
+        modifier.clickable(onClick=onClick),shape=RoundedCornerShape(20.dp),
+        elevation=CardDefaults.cardElevation(defaultElevation=3.dp),
+        border=BorderStroke(1.dp,Color(0xFFDCE8F3)),
+        colors=CardDefaults.cardColors(containerColor=Color.White)
+    ) {
+        Column(
+            Modifier.fillMaxWidth().height(119.dp).padding(horizontal=7.dp,vertical=9.dp),
+            horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center
+        ) {
+            Surface(shape=CircleShape,color=accent.copy(alpha=0.12f)) {
+                Box(Modifier.size(45.dp),contentAlignment=Alignment.Center) {
+                    Icon(icon,contentDescription=title,tint=accent,modifier=Modifier.size(29.dp))
+                }
+            }
+            Spacer(Modifier.height(5.dp))
+            Text(title,color=Color(0xFF123A67),fontWeight=FontWeight.Bold,fontSize=13.sp,maxLines=2)
+            Text(subtitle,color=Color(0xFF718399),fontSize=10.sp,maxLines=1)
+        }
+    }
+}
+
+@Composable
+private fun ReportsPage(records:List<PetRecord>,appointments:List<Appointment>) {
+    val serviceCount=records.sumOf{it.services.size}
+    val total=records.flatMap{it.services}.sumOf{it.price.replace(",",".").toDoubleOrNull()?:0.0}
+    Column(Modifier.fillMaxSize().padding(16.dp),verticalArrangement=Arrangement.spacedBy(13.dp)) {
+        Card(Modifier.fillMaxWidth(),shape=RoundedCornerShape(22.dp),colors=CardDefaults.cardColors(containerColor=Color(0xFF123A67))) {
+            Column(Modifier.padding(18.dp)) {
+                Text("VISÃO GERAL",color=Color(0xFFBCEBFF),fontSize=11.sp,fontWeight=FontWeight.Bold)
+                Text("Relatório da atividade",color=Color.White,fontSize=22.sp,fontWeight=FontWeight.Bold)
+                Text("Resumo dos registos guardados nesta aplicação.",color=Color(0xFFD8E9F8),fontSize=12.sp)
+            }
+        }
+        Row(horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+            MetricCard(Modifier.weight(1f),"Animais",records.size.toString(),Icons.Default.Pets)
+            MetricCard(Modifier.weight(1f),"Marcações",appointments.size.toString(),Icons.Default.CalendarMonth)
+        }
+        Row(horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+            MetricCard(Modifier.weight(1f),"Serviços",serviceCount.toString(),Icons.Default.ContentCut)
+            MetricCard(Modifier.weight(1f),"Total registado",String.format(Locale.getDefault(),"%.2f €",total),Icons.Default.BarChart)
+        }
+        Text("Os valores correspondem apenas aos serviços registados nas fichas. Não são um relatório fiscal ou contabilístico.",fontSize=12.sp,color=Color(0xFF687C90))
+    }
+}
+@Composable
+private fun MetricCard(modifier:Modifier,title:String,value:String,icon:ImageVector) {
+    Card(modifier,shape=RoundedCornerShape(18.dp),colors=CardDefaults.cardColors(containerColor=Color.White)) {
+        Column(Modifier.fillMaxWidth().padding(14.dp),verticalArrangement=Arrangement.spacedBy(7.dp)) {
+            Icon(icon,null,tint=Color(0xFF18A9D6),modifier=Modifier.size(25.dp))
+            Text(title,color=Color(0xFF667C91),fontSize=11.sp)
+            Text(value,color=Color(0xFF123A67),fontSize=19.sp,fontWeight=FontWeight.Bold)
+        }
+    }
+}
+@Composable
+private fun InfoPage(page:String,onBack:()->Unit) {
+    Column(Modifier.fillMaxSize().padding(18.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(12.dp)) {
+        Spacer(Modifier.height(8.dp))
+        Image(painterResource(R.drawable.ic_husky_foreground),"Mascote Husky",Modifier.size(116.dp))
+        Text("Banhos & Tosquias",fontSize=25.sp,fontWeight=FontWeight.Bold,color=Color(0xFF123A67),fontFamily=FontFamily.Cursive)
+        Text("Cuidado, Beleza e Bem-Estar",color=Color(0xFF18A9D6),fontWeight=FontWeight.SemiBold)
+        Card(Modifier.fillMaxWidth(),shape=RoundedCornerShape(18.dp)) {
+            Column(Modifier.padding(17.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                Text(if(page=="Sobre") "A sua ferramenta de gestão" else "Proteção dos dados",fontWeight=FontWeight.Bold,fontSize=17.sp,color=Color(0xFF123A67))
+                Text(
+                    if(page=="Sobre") "Organize os dados dos proprietários e dos seus animais, acompanhe os serviços realizados, registe marcações e imprima comprovativos simples."
+                    else "Nesta versão, os dados são guardados localmente no dispositivo. A função de exportação e recuperação de cópias de segurança ainda precisa de ser ligada.",
+                    fontSize=13.sp,color=Color(0xFF64778B)
+                )
+                HorizontalDivider()
+                Text("Recomendamos que mantenha cópias de segurança regulares dos dados importantes.",fontSize=13.sp,color=Color(0xFF64778B))
+            }
+        }
+        if(page=="Cópia de Segurança") {
+            Text("Esta opção já aparece no novo menu, mas a exportação e recuperação ainda não estão ativas.",fontSize=12.sp,color=Color(0xFF8A5E32))
+        }
+        TextButton(onClick=onBack){Text("Voltar ao início")}
     }
 }
 
