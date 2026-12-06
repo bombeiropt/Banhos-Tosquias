@@ -95,6 +95,52 @@ private fun saveRecords(context: Context, records: List<PetRecord>) {
     context.getSharedPreferences("petgest",Context.MODE_PRIVATE).edit().putString("records",arr.toString()).apply()
 }
 
+
+private fun makeBackupJson(records: List<PetRecord>, appointments: List<Appointment>): String {
+    val recordArray = JSONArray()
+    records.forEach { r ->
+        val services = JSONArray()
+        r.services.forEach { item ->
+            services.put(JSONObject().put("date", item.date).put("description", item.description).put("price", item.price))
+        }
+        recordArray.put(
+            JSONObject().put("number", r.number).put("owner", r.owner).put("phone", r.phone)
+                .put("address", r.address).put("pet", r.pet).put("breed", r.breed).put("sex", r.sex)
+                .put("chip", r.chip).put("photo", r.photo).put("notes", r.notes).put("services", services)
+        )
+    }
+    val appointmentArray = JSONArray()
+    appointments.forEach { item ->
+        appointmentArray.put(
+            JSONObject().put("id", item.id).put("date", item.date).put("time", item.time)
+                .put("pet", item.pet).put("service", item.service)
+        )
+    }
+    return JSONObject().put("format", "banhos-tosquias").put("version", 1)
+        .put("records", recordArray).put("appointments", appointmentArray).toString(2)
+}
+
+private fun parseBackupRecords(array: JSONArray): MutableList<PetRecord> =
+    MutableList(array.length()) { i ->
+        val o = array.getJSONObject(i)
+        val services = o.optJSONArray("services") ?: JSONArray()
+        PetRecord(
+            o.optInt("number"), o.optString("owner"), o.optString("phone"), o.optString("address"),
+            o.optString("pet"), o.optString("breed"), o.optString("sex"), o.optString("chip"),
+            o.optString("photo"), o.optString("notes"),
+            List(services.length()) { j ->
+                val item = services.getJSONObject(j)
+                Service(item.optString("date"), item.optString("description"), item.optString("price"))
+            }
+        )
+    }
+
+private fun parseBackupAppointments(array: JSONArray): MutableList<Appointment> =
+    MutableList(array.length()) { i ->
+        val o = array.getJSONObject(i)
+        Appointment(o.optLong("id"), o.optString("date"), o.optString("time"), o.optString("pet"), o.optString("service"))
+    }
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PetApp() {
@@ -105,6 +151,34 @@ fun PetApp() {
     var query by remember { mutableStateOf("") }
     var page by remember { mutableStateOf("Início") }
     val appointments=remember { mutableStateListOf<Appointment>().apply { addAll(readAppointments(context)) } }
+    var backupStatus by remember { mutableStateOf("") }
+    val exportBackup = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri != null) {
+            runCatching {
+                val output = requireNotNull(context.contentResolver.openOutputStream(uri))
+                output.bufferedWriter().use { it.write(makeBackupJson(records, appointments)) }
+            }.onSuccess { backupStatus = "Cópia de segurança guardada com sucesso." }
+                .onFailure { backupStatus = "Não foi possível guardar a cópia de segurança." }
+        }
+    }
+    val importBackup = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            runCatching {
+                val input = requireNotNull(context.contentResolver.openInputStream(uri))
+                val root = JSONObject(input.bufferedReader().use { it.readText() })
+                require(root.optString("format") == "banhos-tosquias") { "Ficheiro de cópia inválido." }
+                val restoredRecords = parseBackupRecords(root.optJSONArray("records") ?: JSONArray())
+                val restoredAppointments = parseBackupAppointments(root.optJSONArray("appointments") ?: JSONArray())
+                records.clear()
+                records.addAll(restoredRecords)
+                appointments.clear()
+                appointments.addAll(restoredAppointments)
+                saveRecords(context, records)
+                writeAppointments(context, appointments)
+            }.onSuccess { backupStatus = "Dados recuperados com sucesso. A cópia escolhida substituiu os dados atuais." }
+                .onFailure { backupStatus = "Não foi possível recuperar a cópia. Os dados atuais foram mantidos." }
+        }
+    }
     val filtered=records.filter { it.owner.contains(query,true) || it.pet.contains(query,true) || it.phone.contains(query,true) || it.number.toString()==query }
     MaterialTheme(colorScheme=lightColorScheme(
         primary=androidx.compose.ui.graphics.Color(0xFF123A67),
@@ -214,7 +288,9 @@ fun PetApp() {
                     }
                 } else if(page=="Relatórios") {
                     ReportsPage(records,appointments)
-                } else if(page=="Sobre" || page=="Cópia de Segurança") {
+                } else if(page=="Cópia de Segurança") {
+                    BackupPage(backupStatus,onExport={exportBackup.launch("Banhos-Tosquias-backup.json")},onImport={importBackup.launch(arrayOf("application/json","text/json","text/plain"))})
+                } else if(page=="Sobre") {
                     InfoPage(page,onBack={page="Início"})
                 } else {
                     AppointmentPage(appointments=appointments.toList(),onAdd={a->appointments.add(a);writeAppointments(context,appointments)},onDelete={a->appointments.removeAll{it.id==a.id};writeAppointments(context,appointments)},onBack={page="Início"})
@@ -320,6 +396,48 @@ private fun DashboardTile(modifier:Modifier,title:String,subtitle:String,icon:Im
     }
 }
 
+
+@Composable
+private fun BackupPage(status:String,onExport:()->Unit,onImport:()->Unit) {
+    Column(Modifier.fillMaxSize().padding(18.dp),verticalArrangement=Arrangement.spacedBy(14.dp)) {
+        Card(Modifier.fillMaxWidth(),shape=RoundedCornerShape(22.dp),colors=CardDefaults.cardColors(containerColor=Color(0xFF123A67))) {
+            Row(Modifier.padding(17.dp),verticalAlignment=Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("PROTEÇÃO DOS DADOS",color=Color(0xFFBCEBFF),fontSize=10.sp,fontWeight=FontWeight.Bold)
+                    Text("Cópia de Segurança",color=Color.White,fontWeight=FontWeight.Bold,fontSize=21.sp)
+                    Text("Guarde os dados dos clientes, animais, serviços e marcações.",color=Color(0xFFD8E9F8),fontSize=12.sp)
+                }
+                Icon(Icons.Default.CloudUpload,null,tint=Color.White,modifier=Modifier.size(48.dp))
+            }
+        }
+        Card(Modifier.fillMaxWidth(),shape=RoundedCornerShape(18.dp)) {
+            Column(Modifier.padding(17.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
+                Text("Guardar cópia",fontWeight=FontWeight.Bold,fontSize=17.sp,color=Color(0xFF123A67))
+                Text("Exporta os seus registos para um ficheiro JSON que pode guardar no telemóvel, computador ou armazenamento externo.",fontSize=13.sp,color=Color(0xFF64778B))
+                Button(onClick=onExport,Modifier.fillMaxWidth(),shape=RoundedCornerShape(13.dp)) {
+                    Icon(Icons.Default.CloudDownload,null)
+                    Spacer(Modifier.width(8.dp))
+                    Text("Exportar cópia de segurança")
+                }
+                HorizontalDivider()
+                Text("Recuperar dados",fontWeight=FontWeight.Bold,fontSize=17.sp,color=Color(0xFF123A67))
+                Text("Selecione uma cópia criada nesta aplicação. A recuperação substitui os dados que estão atualmente guardados.",fontSize=13.sp,color=Color(0xFF64778B))
+                OutlinedButton(onClick=onImport,Modifier.fillMaxWidth(),shape=RoundedCornerShape(13.dp)) {
+                    Icon(Icons.Default.CloudUpload,null)
+                    Spacer(Modifier.width(8.dp))
+                    Text("Importar cópia de segurança")
+                }
+            }
+        }
+        if(status.isNotBlank()) {
+            Card(Modifier.fillMaxWidth(),shape=RoundedCornerShape(14.dp),colors=CardDefaults.cardColors(containerColor=Color(0xFFE5F4FB))) {
+                Text(status,Modifier.padding(14.dp),color=Color(0xFF123A67),fontSize=13.sp)
+            }
+        }
+        Text("A cópia fica num ficheiro escolhido por si. Não é enviada para a internet.",fontSize=12.sp,color=Color(0xFF687C90))
+    }
+}
+
 @Composable
 private fun ReportsPage(records:List<PetRecord>,appointments:List<Appointment>) {
     val serviceCount=records.sumOf{it.services.size}
@@ -362,18 +480,11 @@ private fun InfoPage(page:String,onBack:()->Unit) {
         Text("Cuidado, Beleza e Bem-Estar",color=Color(0xFF18A9D6),fontWeight=FontWeight.SemiBold)
         Card(Modifier.fillMaxWidth(),shape=RoundedCornerShape(18.dp)) {
             Column(Modifier.padding(17.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
-                Text(if(page=="Sobre") "A sua ferramenta de gestão" else "Proteção dos dados",fontWeight=FontWeight.Bold,fontSize=17.sp,color=Color(0xFF123A67))
-                Text(
-                    if(page=="Sobre") "Organize os dados dos proprietários e dos seus animais, acompanhe os serviços realizados, registe marcações e imprima comprovativos simples."
-                    else "Nesta versão, os dados são guardados localmente no dispositivo. A função de exportação e recuperação de cópias de segurança ainda precisa de ser ligada.",
-                    fontSize=13.sp,color=Color(0xFF64778B)
-                )
+                Text("A sua ferramenta de gestão",fontWeight=FontWeight.Bold,fontSize=17.sp,color=Color(0xFF123A67))
+                Text("Organize os dados dos proprietários e dos seus animais, acompanhe os serviços realizados, registe marcações e imprima comprovativos simples.",fontSize=13.sp,color=Color(0xFF64778B))
                 HorizontalDivider()
-                Text("Recomendamos que mantenha cópias de segurança regulares dos dados importantes.",fontSize=13.sp,color=Color(0xFF64778B))
+                Text("Os dados são guardados localmente no dispositivo. Faça cópias de segurança regulares para evitar perder informação.",fontSize=13.sp,color=Color(0xFF64778B))
             }
-        }
-        if(page=="Cópia de Segurança") {
-            Text("Esta opção já aparece no novo menu, mas a exportação e recuperação ainda não estão ativas.",fontSize=12.sp,color=Color(0xFF8A5E32))
         }
         TextButton(onClick=onBack){Text("Voltar ao início")}
     }
