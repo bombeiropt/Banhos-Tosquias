@@ -121,14 +121,15 @@ fun PetApp() {
                         Image(painterResource(R.drawable.ic_husky_foreground), contentDescription="Mascote Husky", modifier=Modifier.size(46.dp))
                         Spacer(Modifier.width(10.dp))
                         Column {
-                            Text("Banhos & Tosquias",fontWeight=FontWeight.Bold,color=MaterialTheme.colorScheme.primary)
-                            Text("Cuidado, beleza e bem-estar",fontSize=12.sp,color=MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text("Banhos & Tosquias",fontWeight=FontWeight.Bold,color=Color.White)
+                            Text("Cuidado, beleza e bem-estar",fontSize=12.sp,color=Color(0xFFD8E9F8))
                         }
                     }
                 },
-                colors=TopAppBarDefaults.topAppBarColors(containerColor=MaterialTheme.colorScheme.surface)
+                actions={ IconButton(onClick={page="Sobre"}) { Icon(Icons.Default.Settings,"Definições",tint=Color.White) } },
+                colors=TopAppBarDefaults.topAppBarColors(containerColor=Color(0xFF123A67),titleContentColor=Color.White,actionIconContentColor=Color.White)
             ) },
-            floatingActionButton={ if(page=="Clientes" && !editing && selected==null) FloatingActionButton(onClick={selected=null;editing=true}) { Icon(Icons.Default.Add,"Novo registo") } },
+            floatingActionButton={ if((page=="Clientes" || page=="Animais") && !editing && selected==null) FloatingActionButton(onClick={selected=null;editing=true}) { Icon(Icons.Default.Add,"Novo registo") } },
             bottomBar={ if(!editing && selected==null) NavigationBar(containerColor=Color(0xFF0D2C51),contentColor=Color.White) {
                 NavigationBarItem(selected=page=="Início",onClick={page="Início"},icon={Icon(Icons.Default.Home,null)},label={Text("Início")},colors=NavigationBarItemDefaults.colors(selectedIconColor=Color.White,selectedTextColor=Color.White,indicatorColor=Color(0xFF17639A),unselectedIconColor=Color(0xFFB9D1E6),unselectedTextColor=Color(0xFFB9D1E6)))
                 NavigationBarItem(selected=page=="Clientes"||page=="Animais"||page=="Serviços"||page=="Comprovativos",onClick={page="Clientes"},icon={Icon(Icons.Default.Pets,null)},label={Text("Clientes")},colors=NavigationBarItemDefaults.colors(selectedIconColor=Color.White,selectedTextColor=Color.White,indicatorColor=Color(0xFF17639A),unselectedIconColor=Color(0xFFB9D1E6),unselectedTextColor=Color(0xFFB9D1E6)))
@@ -156,8 +157,8 @@ fun PetApp() {
                             Row(Modifier.fillMaxWidth().padding(16.dp),verticalAlignment=Alignment.CenterVertically) {
                                 Column(Modifier.weight(1f)) {
                                     Text("Bem-vindo(a)",color=androidx.compose.ui.graphics.Color.White,fontSize=13.sp)
-                                    Text("Gestão de clientes",color=androidx.compose.ui.graphics.Color.White,fontSize=21.sp,fontWeight=FontWeight.Bold)
-                                    Text("${records.size} fichas registadas",color=androidx.compose.ui.graphics.Color(0xFFD8E9F8),fontSize=13.sp)
+                                    Text(when(page){"Animais"->"Fichas dos animais";"Serviços"->"Histórico de serviços";"Comprovativos"->"Comprovativos de serviço";else->"Gestão de clientes"},color=Color.White,fontSize=21.sp,fontWeight=FontWeight.Bold)
+                                    Text(when(page){"Comprovativos"->"Escolha uma ficha para consultar e imprimir";"Serviços"->"Consulte os serviços na ficha de cada animal";else->"${records.size} fichas registadas"},color=Color(0xFFD8E9F8),fontSize=12.sp)
                                 }
                                 Image(painterResource(R.drawable.ic_husky_foreground),contentDescription="Husky",modifier=Modifier.size(72.dp))
                             }
@@ -171,7 +172,7 @@ fun PetApp() {
                             shape=RoundedCornerShape(16.dp)
                         )
                         Row(Modifier.fillMaxWidth().padding(vertical=12.dp),verticalAlignment=Alignment.CenterVertically) {
-                            Text("Os seus clientes",fontWeight=FontWeight.Bold,fontSize=18.sp)
+                            Text(when(page){"Animais"->"Os seus animais";"Serviços"->"Fichas com histórico";"Comprovativos"->"Selecionar ficha";else->"Os seus clientes"},fontWeight=FontWeight.Bold,fontSize=18.sp)
                             Spacer(Modifier.weight(1f))
                             Surface(shape=RoundedCornerShape(20.dp),color=MaterialTheme.colorScheme.secondaryContainer) {
                                 Text("${filtered.size} fichas",Modifier.padding(horizontal=12.dp,vertical=6.dp),fontSize=12.sp,fontWeight=FontWeight.SemiBold,color=MaterialTheme.colorScheme.primary)
